@@ -1,0 +1,32 @@
+name: Linux CLI installation
+
+on:
+  push:
+    branches: [main]
+    paths: [Casks/fluxlock-cli.rb, .github/workflows/linux-cli.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: Homebrew/actions/setup-homebrew@90345081ed2e15d9782d3fb39f7d70ed114791ef
+        with:
+          stable: true
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-0
+      - name: Install, run and uninstall the CLI
+        run: |
+          brew install --cask --require-sha tiemtore-dev/fluxlock/fluxlock-cli
+          version=$(fluxlock --version)
+          printf '%s\n' "$version"
+          test "$version" = "$(fl --version)"
+          brew uninstall --cask tiemtore-dev/fluxlock/fluxlock-cli
+          test ! -L "$(brew --prefix)/bin/fluxlock"
+          test ! -L "$(brew --prefix)/bin/fl"
